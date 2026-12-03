@@ -1,0 +1,14 @@
+.venv/
+node_modules/
+dist/
+__pycache__/
+*.sqlite*
+.playwright-cli/
+
+android/build/
+.DS_Store
+output/
+.env
+.env.*
+*.keystore
+*.jks
