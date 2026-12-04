@@ -235,6 +235,17 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void setDorkiNavigation(boolean enabled) {
+            runOnUiThread(() -> {
+                getWindow().setNavigationBarColor(enabled ? Color.rgb(29, 23, 37) : Color.rgb(246, 249, 251));
+                View decor = getWindow().getDecorView();
+                int flags = decor.getSystemUiVisibility();
+                decor.setSystemUiVisibility(enabled ? flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                    : flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            });
+        }
+
+        @JavascriptInterface
         public void setDarkStatusIcons(boolean dark) {
             runOnUiThread(() -> {
                 View decor = getWindow().getDecorView();

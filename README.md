@@ -6,6 +6,12 @@
 | --- | --- | --- | --- |
 | ![指数报价和分时](docs/screenshots/market.png) | ![板块行情网格](docs/screenshots/sectors.png) | ![基金净值与预测](docs/screenshots/funds.png) | ![利率、外汇和期货](docs/screenshots/macro.png) |
 
+## 朵琪主题
+
+连续点五次「宏观」图标可切换主题。四个页面各有两幅插图，手动刷新成功后切换当前页的插图。
+
+![朵琪主题实机展示](docs/dorki/01-自定义修改主题.webp)
+
 ## Android 构建与安装
 
 需要 Node.js 20+、JDK、Android SDK Platform 35、Build Tools 35.0.0 和 Android 调试密钥。设定 `ANDROID_HOME` 指向 SDK，默认使用 `~/.android/debug.keystore`。如需指定其他调试密钥，可设置 `QDII_ANDROID_KEYSTORE`。

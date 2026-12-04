@@ -7,16 +7,20 @@ import PulseIcon from './PulseIcon.vue'
 import { isPhone, mutatePhone, phoneSnapshot, refreshPhone } from './phone'
 import { useFundGestures } from './fundGestures'
 
+import { useDorki } from './useDorki'
+import './dorki.css'
 import { useStatusBar } from './statusBar'
 
 const tab = ref('market')
-useStatusBar(tab)
+const dorki = useDorki()
+useStatusBar(tab, dorki)
 const dashboard = ref(null)
 const initialLoading = ref(true)
 const error = ref('')
 const code = ref('')
 const busy = ref(false)
 const refreshing = ref(false)
+const alternate = ref({})
 const install = ref(null)
 let timer
 let requestId = 0
@@ -155,9 +159,13 @@ async function load(force = false) {
 
 async function refreshManually() {
   if (refreshing.value) return
+  const page = tab.value
+  const themed = dorki.value
   refreshing.value = true
   try {
-    showToast(await load(true) ? '刷新完成' : '刷新失败')
+    const [ok] = await Promise.all([load(true), new Promise(resolve => setTimeout(resolve, 360))])
+    if (ok && themed && dorki.value) alternate.value[page] = !alternate.value[page]
+    showToast(ok ? '刷新完成' : '刷新失败')
   } finally {
     refreshing.value = false
   }
@@ -249,7 +257,7 @@ onUnmounted(() => {
 <template>
   <van-config-provider>
     <main class="shell">
-      <header class="pulse-header" :class="{ 'market-hero': tab === 'market' }">
+      <header class="pulse-header" :data-page="tab" :data-alternate="!!alternate[tab]" :class="{ 'market-hero': tab === 'market' }">
         <div class="pulse-top">
           <div>
             <p v-if="tab !== 'market'" class="brand">QDII Pulse</p>
@@ -389,7 +397,7 @@ onUnmounted(() => {
       </section>
     </main>
     <van-tabbar v-model="tab" safe-area-inset-bottom>
-      <van-tabbar-item v-for="[name, label] in tabs" :key="name" :name="name"><template #icon><PulseIcon :kind="name" /></template>{{ label }}</van-tabbar-item>
+      <van-tabbar-item v-for="[name, label] in tabs" :key="name" :name="name" :data-theme-trigger="name === 'macro' ? '' : null"><template #icon><PulseIcon :kind="name" /></template>{{ label }}</van-tabbar-item>
     </van-tabbar>
   </van-config-provider>
 </template>

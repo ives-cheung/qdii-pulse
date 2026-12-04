@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted, watch } from 'vue'
 
-export function useStatusBar(tab) {
+export function useStatusBar(tab, dorki) {
   const root = document.documentElement
   const native = window.QDIIPulseNative
   const edgeToEdge = typeof native?.getStatusBarInset === 'function'
@@ -10,18 +10,18 @@ export function useStatusBar(tab) {
   function updateAppearance() {
     const covered = edgeToEdge && (window.scrollY > 8 || window.innerWidth > 720)
     root.toggleAttribute('data-status-covered', covered)
-    const dark = tab.value !== 'market' || covered
+    const dark = !dorki.value && (tab.value !== 'market' || covered)
+    if (theme) theme.content = dorki.value ? '#251d30' : dark ? '#d5e4ed' : '#33536d'
     if (dark === previousDark) return
     previousDark = dark
     if (edgeToEdge) native.setDarkStatusIcons(dark)
-    if (theme) theme.content = dark ? '#d5e4ed' : '#33536d'
   }
 
   function updateInset() {
     root.style.setProperty('--pulse-status-top', native.getStatusBarInset() + 'px')
   }
 
-  watch(tab, updateAppearance, { flush: 'post' })
+  watch([tab, dorki], updateAppearance, { flush: 'post' })
   onMounted(() => {
     if (edgeToEdge) {
       root.classList.add('pulse-android')

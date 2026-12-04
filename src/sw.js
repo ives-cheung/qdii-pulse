@@ -6,7 +6,7 @@ self.addEventListener('install', event => {
     if (!page.ok) throw new Error('Shell unavailable')
     const html = await page.clone().text()
     const paths = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(match => match[1])
-    await cache.addAll([...paths, '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable.png'])
+    await cache.addAll([...paths, '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable.png', '/dorki-sectors.webp', '/dorki-funds.webp', '/dorki-macro.webp', '/dorki-live.webp', '/dorki-market-b.webp', '/dorki-sectors-b.webp', '/dorki-funds-b.webp', '/dorki-macro-b.webp'])
     await cache.put('/', page)
   }))
 })

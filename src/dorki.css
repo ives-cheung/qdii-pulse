@@ -1,0 +1,118 @@
+html.dorki {
+  color-scheme: dark; background: #100d20; color: #f6eefa;
+  --muted: #c5b6cf; --rise: #75f0c3; --fall: #ff9eb3; --rim: #af80ff70;
+  --frost: linear-gradient(119deg, #33234af2, #211830ef 56%, #192635f5);
+  --deep-glass: linear-gradient(135deg,#967cba,#574664 58%,#496666);
+  --glass-shadow: inset 0 1px 0 #deb7ff47, 0 8px 20px -10px #07050dbf;
+}
+.dorki body {
+  background: radial-gradient(ellipse 420px 340px at 90% 0,#553077,transparent),
+    linear-gradient(#201239,#100d20 65vh);
+  --van-text-color:#f6eefa; --van-field-input-text-color:#f6eefa;
+}
+.dorki .pulse-header {
+  isolation:isolate; position:relative; overflow:hidden; color:#fff3fb;
+  border-bottom:1px solid #c8a8d64d; border-radius:0 0 30px 30px;
+  background: linear-gradient(115deg,#231d30 10%,#48304e 57%,#4d5b65);
+  box-shadow:var(--glass-shadow);
+}
+.dorki .pulse-header::before {
+  content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
+}
+.dorki .pulse-header:not(.market-hero) {
+  min-height:calc(142px + var(--pulse-status-top, 0px));
+  background:
+    radial-gradient(ellipse at 74% 35%, var(--stage-light), transparent 62%),
+    linear-gradient(118deg,#211b2e 7%,#393043 63%,#262137);
+}
+.dorki [data-page="sectors"] { --character:url('/dorki-sectors.webp'); --stage-light:#7942b7 }
+.dorki [data-page="funds"] { --character:url('/dorki-funds.webp'); --stage-light:#aa377e }
+.dorki [data-page="macro"] { --character:url('/dorki-macro.webp'); --stage-light:#227b91 }
+.dorki .pulse-header:not(.market-hero)::before {
+  inset:calc(var(--pulse-status-top, 0px) + 3px) auto 0 clamp(112px,43%,355px);
+  width:clamp(115px,38%,185px);
+  background:var(--character) center top / cover no-repeat;
+  -webkit-mask-image:linear-gradient(0deg,transparent,#000 29%),linear-gradient(90deg,transparent,#000 15%,#000 80%,transparent);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(0deg,transparent,#000 29%),linear-gradient(90deg,transparent,#000 15%,#000 80%,transparent);
+  mask-composite:intersect;
+}
+.dorki [data-page="sectors"] { --stage-light:#765771 }
+.dorki [data-page="funds"] { --stage-light:#795b78 }
+.dorki [data-page="macro"] { --stage-light:#526676 }
+.dorki .pulse-header:not(.market-hero) .actions { align-self:flex-start }
+.dorki .market-hero {
+  --stage-top: calc(42px + var(--pulse-status-top, 0px));
+  background:
+    radial-gradient(ellipse at 86% 28%, #ae3994 0%, transparent 48%),
+    linear-gradient(125deg, #221c31 10%, #51205f 53%, #164754 96%);
+}
+.dorki .market-hero::before {
+  background:
+    linear-gradient(0deg, #241c30 0%, #2a2036eb 17%, transparent 45%),
+    linear-gradient(90deg, #211b30b8 0%, transparent 56%),
+    var(--hero-art, url('/dorki-live.webp')) right -7px top var(--stage-top) / clamp(195px, 60%, 310px) auto no-repeat,
+    linear-gradient(126deg, transparent 45%, #ebbbef25 53%, transparent 61%),
+    linear-gradient(145deg, transparent 56%, #aeddda2b 68%, transparent 72%),
+    radial-gradient(ellipse at 72% 32%, #d4abdd7a, transparent 55%);
+}
+.dorki .market-hero .lead { margin-top: 34px }
+.dorki .market-hero .lead-counts {
+  min-height: 72px; align-content: flex-start; align-items: flex-start;
+  max-width: 60%; margin-bottom: 10px;
+}
+.dorki .market-hero .lead-counts > span {
+  align-items: baseline; background: linear-gradient(130deg,#231c30f2,#382a41c7);
+  border: 1px solid #eac4ff25;
+}
+.dorki .market-hero .lead-mover {
+  background: linear-gradient(95deg,#261d33f5,#322439e8 70%,#3b3049ed);
+  box-shadow: inset 0 1px #edceff30;
+}
+.dorki .market-hero .lead-index { width: fit-content; min-width: 48%; background: #251c31e0; border-radius: 6px; padding-inline: 5px }
+@media (min-width: 560px) {
+  .dorki .market-hero { --stage-top: calc(7px + var(--pulse-status-top, 0px)) }
+  .dorki .market-hero .lead-mover { max-width: 67% }
+}
+.dorki .brand,.dorki .page-time { color:#e5d5ed }
+.dorki .lead-counts > span,.dorki .lead-mover { background:#241b33df }
+.dorki .pulse-header .van-button,.dorki .fund-toolbar .van-button,.dorki .session-label { color:#ecddf6; background:var(--frost) }
+.dorki .sector-price,.dorki .sector-tile h3,.dorki .van-field input { color:#f6eefa }
+.dorki .quote-change { background:#3f3749; color:#e4d8ed; box-shadow:inset 0 1px 1px #f9e9ff21 }
+.dorki .quote-change.up { background:#233e38; color:var(--rise) }
+.dorki .quote-change.down { background:#4c2c40; color:var(--fall) }
+.dorki .van-field input::placeholder { color:#beafc9 }
+.dorki .fund-swipe .fund { background-color:#2b2234; box-shadow:inset 0 1px 0 #d0bad540 }
+.dorki .holdings-row { border-color:#48374f }
+.dorki .weight-track { background:#494051 }
+.dorki .weight-track > span { background:linear-gradient(90deg,#c5a1e3,#a7ddd9) }
+.dorki .van-tabbar {
+  background:linear-gradient(120deg,#302042f5,#171c31f5);
+  border-color:#ceb1d86e; box-shadow:inset 0 1px 2px #ebceff45,0 8px 21px #0a07135c;
+}
+.dorki .van-tabbar-item { color:#d3c5dc }
+.dorki .van-tabbar-item--active {
+  color:#26192e; background:linear-gradient(115deg,#ffa3ea,#ccafff 50%,#79ebf3);
+}
+.dorki.pulse-android[data-status-covered]::after { background:#281f32eb }
+[data-theme-trigger] { touch-action:manipulation; user-select:none }
+
+.dorki .pulse-header::after {
+  content:""; position:absolute; pointer-events:none; height:2px; bottom:0; left:6%; right:6%;
+  background:linear-gradient(90deg,transparent,#f174d8 25%,#be89ff 55%,#63dae9 80%,transparent);
+  box-shadow:0 -2px 10px #bc62f166;
+}
+.dorki .van-tabbar-item--active { box-shadow:0 0 12px #b76cfa66,inset 0 1px 1px #fff9 }
+.dorki .pulse-header .van-button { border-color:#ce94f68a; box-shadow:inset 0 1px 4px #dba3ff35 }
+.dorki .weight-track > span { background:linear-gradient(90deg,#b783ff,#65e2e8) }
+
+.dorki .market-hero[data-alternate="true"] { --hero-art:url('/dorki-market-b.webp') }
+.dorki [data-page="sectors"][data-alternate="true"] { --character:url('/dorki-sectors-b.webp') }
+.dorki [data-page="funds"][data-alternate="true"] { --character:url('/dorki-funds-b.webp') }
+.dorki [data-page="macro"][data-alternate="true"] { --character:url('/dorki-macro-b.webp') }
+.dorki .market-hero[data-alternate="true"]::before {
+  background-position:center,center,right 5px top calc(54px + var(--pulse-status-top,0px)),center,center,center;
+  background-size:auto,auto,clamp(145px,44vw,186px) auto,auto,auto,auto;
+}
+
+.dorki .pulse-header[data-page="funds"][data-alternate="true"]::before { background-size:contain; mask-image:linear-gradient(0deg,transparent,#000 10%); -webkit-mask-image:linear-gradient(0deg,transparent,#000 10%) }
