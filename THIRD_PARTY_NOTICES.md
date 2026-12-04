@@ -23,4 +23,4 @@
 
 第三方代码许可适用于代码。行情、基金披露和指数数据的使用与再分发受各自数据提供方条款约束。请在公开部署、商业使用或再分发数据前核查对应条款。见 [Yahoo API 条款](https://policies.yahoo.com/us/en/yahoo/terms/product-atos/apiforydn/index.htm)、[FRED 条款](https://fred.stlouisfed.org/legal/)、[Cboe 使用条款](https://www.cboe.com/about/legal/terms-conditions/)。
 
-项目使用通用主题图和示例自选。第三方许可声明随对应组件保留。本项目尚未另行授予自有代码和素材的开源许可。
+项目使用通用应用图标和示例自选。第三方许可声明随对应组件保留。本项目尚未另行授予自有代码和素材的开源许可。

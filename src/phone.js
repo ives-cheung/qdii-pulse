@@ -130,6 +130,17 @@ async function sinaEquity(symbol, ticker) {
 }
 
 async function domesticDaily(symbol, needsHistory) {
+  const mainland = symbol.match(/^(\d{6})\.(SS|SZ)$/)
+  if (mainland) {
+    const [, code, exchange] = mainland
+    const ticker = (exchange === 'SS' ? 'sh' : 'sz') + code
+    const fields = await quoted('qq/' + ticker, '~')
+    const date = fields[30]?.match(/^(\d{4})(\d{2})(\d{2})\d{6}$/)
+    const price = number(fields[3])
+    const change = number(fields[32])
+    if (fields[2] !== code || !(price > 0) || change == null || !date) return null
+    return { price, change, date: date.slice(1).join('-'), currency: 'CNY', source: '腾讯行情' }
+  }
   if (forexTickers[symbol]) {
     const [quote, raw] = await Promise.all([
       quoted('qq/wh' + forexTickers[symbol], '~'),

@@ -71,7 +71,31 @@ def number(value):
         return None
 
 
+def mainland_quote(code, exchange):
+    ticker = ("sh" if exchange == "SS" else "sz") + code
+    response = requests.get("https://qt.gtimg.cn/q=" + ticker, timeout=6)
+    response.raise_for_status()
+    match = re.fullmatch(r'v_' + ticker + r'="([^"]+)";', response.content.decode("gb18030").strip())
+    fields = match[1].split("~") if match else []
+    if len(fields) <= 32 or fields[2] != code:
+        return None
+    date = re.fullmatch(r"(\d{4})(\d{2})(\d{2})\d{6}", fields[30])
+    price, change = number(fields[3]), number(fields[32])
+    if not date or price is None or price <= 0 or change is None:
+        return None
+    return {"price": price, "change": change, "date": "-".join(date.groups()),
+            "currency": "CNY", "source": "腾讯行情"}
+
+
 def history(symbol):
+    mainland = re.fullmatch(r"(\d{6})\.(SS|SZ)", symbol)
+    if mainland:
+        try:
+            result = mainland_quote(*mainland.groups())
+        except (requests.RequestException, UnicodeError):
+            result = None
+        if result:
+            return result
     ticker = yf.Ticker(symbol)
     frame = ticker.history(period="1mo", auto_adjust=False, timeout=8, raise_errors=True)
     closes = frame["Close"].dropna()
@@ -100,7 +124,7 @@ def intraday(symbol):
 
 def quote(symbol):
     result, stale = cached(f"quote:{symbol}", 60, lambda: history(symbol))
-    return {"symbol": symbol, **(result or {}), "stale": stale, "source": "Yahoo Finance"}
+    return {"symbol": symbol, "source": "Yahoo Finance", **(result or {}), "stale": stale}
 
 
 def fund_nav(code):

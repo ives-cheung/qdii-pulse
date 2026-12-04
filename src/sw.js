@@ -6,7 +6,7 @@ self.addEventListener('install', event => {
     if (!page.ok) throw new Error('Shell unavailable')
     const html = await page.clone().text()
     const paths = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(match => match[1])
-    await cache.addAll([...paths, '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable.png', '/theme-banner.webp'])
+    await cache.addAll([...paths, '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable.png'])
     await cache.put('/', page)
   }))
 })

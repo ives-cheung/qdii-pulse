@@ -1,20 +1,22 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { showToast } from 'vant'
 import catalog from '../catalog.json'
 import QuoteLine from './QuoteLine.vue'
-import TigerIcon from './TigerIcon.vue'
+import PulseIcon from './PulseIcon.vue'
 import { isPhone, mutatePhone, phoneSnapshot, refreshPhone } from './phone'
 import { useFundGestures } from './fundGestures'
 
+import { useStatusBar } from './statusBar'
+
 const tab = ref('market')
+useStatusBar(tab)
 const dashboard = ref(null)
+const initialLoading = ref(true)
 const error = ref('')
 const code = ref('')
 const busy = ref(false)
 const refreshing = ref(false)
-const entering = ref(true)
-let entranceTimer
 const install = ref(null)
 let timer
 let requestId = 0
@@ -41,17 +43,16 @@ const price = (v, digits = 2) => Number.isFinite(v)
   ? v.toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits }) : '—'
 const percent = v => Number.isFinite(v) ? (v > 0 ? '+' : '') + price(v) + '%' : '—'
 const tone = v => v > 0 ? 'up' : v < 0 ? 'down' : ''
-const sectorIcons = {
-  XLC: '📡', XLY: '🛍️', XLP: '🛒', XLE: '⚡', XLF: '🏦', XLV: '🩺',
-  XLI: '🏭', XLB: '⛏️', XLRE: '🏢', XLK: '💻', XLU: '🔌',
-  SMH: '🧩', CHAT: '✨', CIBR: '🛡️', BOTZ: '🤖', MU: '💾', SNDK: '💽',
-  STX: '🗄️', WDC: '💿', XSW: '🧑‍💻', SKYY: '☁️', XTL: '📶', XTH: '🔧',
-  XBI: '🧬', XPH: '💊', KRE: '💵', KIE: '☂️', XRT: '🏬', XHB: '🏠',
-  XOP: '🛢️', XME: '🪨', XAR: '🛫', XTN: '🚚',
+const sectorEmoji = {
+  XLC: '📡', XLY: '🛍️', XLP: '🛒', XLE: '⚡', XLF: '💰', XLV: '🩺', XLI: '🏭', XLB: '🪵',
+  XLRE: '🏢', XLK: '💻', XLU: '💡', SMH: '🧩', CHAT: '💬', CIBR: '🛡️', BOTZ: '🤖', MU: '💾',
+  SNDK: '📷', STX: '💽', WDC: '🗄️', XSW: '⌨️', SKYY: '☁️', XTL: '📶', XTH: '🔌', XBI: '🧬',
+  XPH: '💊', KRE: '🏦', KIE: '☂️', XRT: '🏬', XHB: '🏗️', XOP: '🛢️', XME: '⛏️', XAR: '🚀',
+  XTN: '🚚',
 }
 function tileColor(change) {
   const strength = Number.isFinite(change) ? Math.min(Math.abs(change) / 3, 1) : 0
-  return { '--heat': (0.11 + strength * 0.28).toFixed(3), '--edge': (0.24 + strength * 0.32).toFixed(3) }
+  return { '--heat': (0.11 + strength * 0.28).toFixed(3), '--edge-alpha': (0.24 + strength * 0.32).toFixed(3) }
 }
 const fundNames = {
   '016280': '广发全球医疗 C', '016470': '广发纳指生科 C', '017894': '汇添富纳指生科 A',
@@ -75,14 +76,33 @@ function stamp(epoch) {
   return parts.month + '-' + parts.day + ' ' + parts.hour + ':' + parts.minute + ':' + parts.second
 }
 function marketRows(group) {
-  const quotes = new Map((dashboard.value?.market[group] || []).map(row => [row.symbol, row]))
-  return catalog.market[group].map(([symbol, name]) => quotes.get(symbol) || { symbol, name })
+  const quotes = new Map((dashboard.value?.market?.[group] || []).map(row => [row.symbol, row]))
+  return (catalog.market[group] || []).map(([symbol, name]) => quotes.get(symbol) || { symbol, name })
 }
 
+const indexRows = computed(() => marketRows('indices'))
+const indexOverview = computed(() => [marketRows('china')[0], ...indexRows.value.slice(0, 2)].filter(Boolean))
+const shanghaiDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' })
+const watchlistSummary = computed(() => {
+  const estimates = (dashboard.value?.funds || []).filter(fund =>
+    Number.isFinite(fund.change) && /^\d{4}-\d{2}-\d{2}$/.test(fund.estimateDate))
+  if (!estimates.length) return null
+  const date = estimates.reduce((latest, fund) => fund.estimateDate > latest ? fund.estimateDate : latest, '')
+  const rows = estimates.filter(fund => fund.estimateDate === date).sort((a, b) => b.change - a.change)
+  const up = rows.filter(fund => fund.change > 0).length
+  const down = rows.filter(fund => fund.change < 0).length
+  const movers = []
+  if (up) movers.push({ label: '涨幅最高', fund: rows[0] })
+  if (down) movers.push({ label: '跌幅最大', fund: rows.at(-1) })
+  return { date, today: date === shanghaiDay.format(Date.now()), up, down, flat: rows.length - up - down,
+    count: rows.length, movers }
+})
+const pageTitle = computed(() => tabs.find(([key]) => key === tab.value)?.[1])
 const sectorRows = computed(() => [...marketRows('sectors'), ...marketRows('tech')])
 const marketGroups = computed(() => {
   if (tab.value === 'market') return [
-    { title: '美股大盘', rows: marketRows('indices'), status: intradayStatus(dashboard.value?.market.indices[0]) },
+    { title: '美股大盘', cards: true, rows: indexRows.value, status: intradayStatus(indexRows.value[0]) },
+    { title: 'A股大盘', rows: marketRows('china') },
     { title: '全球与风格', rows: marketRows('breadth') },
   ]
   if (tab.value === 'macro') {
@@ -127,6 +147,8 @@ async function load(force = false) {
   } catch {
     if (id === requestId) error.value = '行情服务连接失败'
     return false
+  } finally {
+    if (id === requestId) initialLoading.value = false
   }
   return true
 }
@@ -176,6 +198,14 @@ function cycleFundSort() {
   fundSort.value = (fundSort.value + 1) % fundSortLabels.length
 }
 
+async function openRankedFunds() {
+  revealed.value = null
+  fundSort.value = 1
+  tab.value = 'funds'
+  await nextTick()
+  window.scrollTo(0, 0)
+}
+
 function deleteFund(code) {
   revealed.value = null
   return mutate('DELETE', null, '/' + code)
@@ -206,40 +236,74 @@ async function installApp() {
 }
 
 onMounted(() => {
-  entranceTimer = setTimeout(() => { entering.value = false }, 450)
   window.addEventListener('beforeinstallprompt', offerInstall)
   load()
   timer = setInterval(() => { if (!refreshing.value) void load() }, 60000)
 })
 onUnmounted(() => {
-  clearTimeout(entranceTimer)
   clearInterval(timer)
   window.removeEventListener('beforeinstallprompt', offerInstall)
 })
 </script>
 
 <template>
-  <van-config-provider theme="dark">
-    <main class="shell" :class="{ 'theme-entering': entering }">
-      <header>
-        <h1>QDII <strong>Pulse</strong></h1>
-        <div class="actions">
-          <time v-if="dashboard?.updated" class="updated-time" :datetime="new Date(dashboard.updated * 1000).toISOString()"
-            aria-label="更新时间">{{ stamp(dashboard.updated) }}</time>
-          <van-button v-if="install" size="small" @click="installApp">安装</van-button>
-          <van-button size="small" aria-label="刷新" :aria-busy="refreshing" :loading="refreshing" @click="refreshManually"><TigerIcon kind="refresh" /></van-button>
+  <van-config-provider>
+    <main class="shell">
+      <header class="pulse-header" :class="{ 'market-hero': tab === 'market' }">
+        <div class="pulse-top">
+          <div>
+            <p v-if="tab !== 'market'" class="brand">QDII Pulse</p>
+            <h1>{{ tab === 'market' ? 'QDII Pulse' : pageTitle }}</h1>
+          </div>
+          <div class="actions">
+            <van-button v-if="install" size="small" @click="installApp">安装</van-button>
+            <van-button size="small" aria-label="刷新" :aria-busy="refreshing" :loading="refreshing" @click="refreshManually"><PulseIcon kind="refresh" /></van-button>
+          </div>
         </div>
+        <template v-if="tab === 'market'">
+          <button v-if="dashboard?.funds?.length" class="lead lead-button" type="button" @click="openRankedFunds">
+            <span class="lead-heading">
+              {{ watchlistSummary ? (watchlistSummary.today ? '自选今日表现' : '自选最近表现') : '自选表现' }}
+              <span class="lead-chevron" aria-hidden="true"></span>
+            </span>
+            <template v-if="watchlistSummary">
+              <span class="lead-counts">
+                <span :class="{ up: watchlistSummary.up > 0 }"><b>{{ watchlistSummary.up }}</b>涨</span>
+                <span :class="{ down: watchlistSummary.down > 0 }"><b>{{ watchlistSummary.down }}</b>跌</span>
+                <span v-if="watchlistSummary.flat"><b>{{ watchlistSummary.flat }}</b>平</span>
+              </span>
+              <span v-for="{ label, fund } in watchlistSummary.movers" :key="label" class="lead-mover" :class="tone(fund.change)">
+                <span>{{ label }}</span><b>{{ fundNames[fund.code] || fund.name || fund.code }}</b>
+                <strong>{{ percent(fund.change) }}</strong>
+              </span>
+              <span class="lead-meta"><time :datetime="watchlistSummary.date">{{ watchlistSummary.date }}</time> 估算 · {{ watchlistSummary.count }} / {{ dashboard.funds.length }} 只有数据</span>
+            </template>
+            <span v-else class="lead-empty">{{ initialLoading ? '正在更新估算…' : '暂无可用估算' }}</span>
+          </button>
+          <div v-else-if="dashboard" class="lead">
+            <h2 class="lead-heading">主要指数概览</h2>
+            <div v-for="row in indexOverview" :key="row.symbol" class="lead-index">
+              <b>{{ row.name }}</b>
+              <small v-if="row.date">{{ row.date.slice(5) }}{{ row.stale ? ' · 缓存' : '' }}</small>
+              <strong>{{ percent(row.change) }}</strong>
+            </div>
+          </div>
+          <div v-else-if="initialLoading" class="lead lead-empty" role="status">正在读取行情…</div>
+        </template>
+        <time v-else-if="dashboard?.updated" class="page-time" :datetime="new Date(dashboard.updated * 1000).toISOString()">
+          快照 · {{ stamp(dashboard.updated) }}
+        </time>
       </header>
       <p v-if="error" role="alert" class="down">{{ error }}</p>
 
       <section v-if="tab === 'sectors'" class="sector-grid" aria-label="板块行情">
         <article v-for="row in sectorRows" :key="row.symbol"
           class="sector-tile" :class="tone(row.change)" :style="tileColor(row.change)">
-          <div class="sector-tile-top">
-            <span class="sector-icon" aria-hidden="true"><TigerIcon /><span>{{ sectorIcons[row.symbol] }}</span></span>
-            <span class="sector-symbol">{{ row.symbol }}</span>
-          </div>
-          <h3>{{ row.name }}</h3>
+          <span class="sector-symbol">{{ row.symbol }}</span>
+          <h3>
+            <span v-if="sectorEmoji[row.symbol]" class="sector-emoji" aria-hidden="true">{{ sectorEmoji[row.symbol] }}</span>
+            <span>{{ row.name }}</span>
+          </h3>
           <strong class="sector-change">{{ percent(row.change) }}</strong>
           <div class="sector-tile-bottom">
             <span class="sector-price">{{ price(row.price) }}</span>
@@ -254,23 +318,20 @@ onUnmounted(() => {
           <h2>{{ group.title }}</h2>
           <small v-if="group.status" class="session-label" :class="{ 'up': group.status === '交易中' }">{{ group.status }}</small>
         </div>
-        <div class="panel">
+        <div class="panel" :class="{ 'index-cards': group.cards }">
           <QuoteLine v-for="row in group.rows" :key="row.symbol" :row="row" />
         </div>
       </section>
 
       <section v-if="tab === 'funds'" class="watchlist">
-        <div class="watchlist-heading">
-          <h2>自选基金</h2>
-          <van-button size="small" class="fund-sort" :class="{ 'sort-active': fundSort !== 0 }"
+        <form class="fund-toolbar" @submit.prevent="mutate('POST', {code})">
+          <van-button native-type="button" size="small" class="fund-sort"
             :aria-label="fundSortLabels[fundSort]" @click="cycleFundSort">
-            涨幅 <TigerIcon v-if="fundSort === 0" kind="sort" /><span v-else aria-hidden="true">{{ fundSort === 1 ? '↓' : '↑' }}</span>
+            <span class="fund-sort-label">涨幅<PulseIcon :kind="['sort', 'sort-desc', 'sort-asc'][fundSort]" /></span>
           </van-button>
-        </div>
-        <form class="actions" @submit.prevent="mutate('POST', {code})">
           <van-field v-model.trim="code" name="code" inputmode="numeric" maxlength="6" placeholder="6 位基金代码" aria-label="基金代码" />
           <van-button native-type="submit" class="fund-add" :disabled="busy || !/^\d{6}$/.test(code)">
-            <span class="fund-add-label"><TigerIcon kind="add" />添加</span>
+            <span class="fund-add-label"><PulseIcon kind="add" />添加</span>
           </van-button>
         </form>
         <p v-if="dashboard && !dashboard.funds.length">暂无自选基金</p>
@@ -290,11 +351,17 @@ onUnmounted(() => {
             <div class="fund-values">
               <div><small>官方净值{{ fund.navStale && fund.nav ? ' · 缓存' : '' }}</small>
                 <b>{{ price(fund.nav?.nav, 4) }}</b>
-                <small class="quote-change" :class="tone(fund.nav?.change)">{{ percent(fund.nav?.change) }}</small>
+                <small class="quote-change" :class="tone(fund.nav?.change)">
+                  <PulseIcon v-if="Number.isFinite(fund.nav?.change) && fund.nav?.change !== 0" :kind="fund.nav?.change > 0 ? 'trend-up' : 'trend-down'" />
+                  {{ percent(fund.nav?.change) }}
+                </small>
               </div>
               <div><small>预测<template v-if="fund.estimateDate"> · {{ fund.estimateDate.slice(5) }}</template></small>
                 <b>{{ price(fund.estimate, 4) }}</b>
-                <small class="quote-change" :class="tone(fund.change)">{{ percent(fund.change) }}</small>
+                <small class="quote-change" :class="tone(fund.change)">
+                  <PulseIcon v-if="Number.isFinite(fund.change) && fund.change !== 0" :kind="fund.change > 0 ? 'trend-up' : 'trend-down'" />
+                  {{ percent(fund.change) }}
+                </small>
               </div>
             </div>
           </summary>
@@ -322,7 +389,7 @@ onUnmounted(() => {
       </section>
     </main>
     <van-tabbar v-model="tab" safe-area-inset-bottom>
-      <van-tabbar-item v-for="[name, label] in tabs" :key="name" :name="name"><template #icon><TigerIcon :kind="name" /></template>{{ label }}</van-tabbar-item>
+      <van-tabbar-item v-for="[name, label] in tabs" :key="name" :name="name"><template #icon><PulseIcon :kind="name" /></template>{{ label }}</van-tabbar-item>
     </van-tabbar>
   </van-config-provider>
 </template>

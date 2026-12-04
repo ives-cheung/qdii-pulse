@@ -6,7 +6,11 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -25,15 +29,30 @@ import javax.net.ssl.HttpsURLConnection;
 public final class MainActivity extends Activity {
     private static final String HOST = "qdiipulse.invalid";
     private static final String PAGE = "https://" + HOST + "/";
+    private volatile float statusBarInset;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        int background = Color.rgb(16, 21, 30);
-        getWindow().setStatusBarColor(background);
-        getWindow().setNavigationBarColor(Color.rgb(33, 22, 38));
+        int background = Color.rgb(230, 238, 244);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 29) getWindow().setStatusBarContrastEnforced(false);
+        if (Build.VERSION.SDK_INT >= 28 && getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_PORTRAIT) {
+            WindowManager.LayoutParams layout = getWindow().getAttributes();
+            layout.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(layout);
+        }
+        getWindow().setNavigationBarColor(Color.rgb(246, 249, 251));
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
 
         WebView view = new WebView(this);
+        view.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.post(() -> updateStatusBarInset(view));
+            return v.onApplyWindowInsets(insets);
+        });
+        view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateStatusBarInset(view));
         view.setBackgroundColor(background);
         view.getSettings().setJavaScriptEnabled(true);
         view.getSettings().setAllowFileAccess(false);
@@ -66,6 +85,23 @@ public final class MainActivity extends Activity {
         view.loadUrl(PAGE);
     }
 
+    private void updateStatusBarInset(WebView view) {
+        WindowInsets insets = view.getRootWindowInsets();
+        if (insets == null) return;
+        int top = insets.getSystemWindowInsetTop();
+        if (Build.VERSION.SDK_INT >= 30) {
+            top = insets.getInsets(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()).top;
+        } else if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+            top = Math.max(top, insets.getDisplayCutout().getSafeInsetTop());
+        }
+        int[] location = new int[2];
+        view.getLocationInWindow(location);
+        float cssPixels = Math.max(0, top - location[1]) / getResources().getDisplayMetrics().density;
+        if (cssPixels == statusBarInset) return;
+        statusBarInset = cssPixels;
+        view.evaluateJavascript("window.dispatchEvent(new Event('pulse-status-inset'))", null);
+    }
+
     private static boolean isLocal(Uri uri) {
         return "https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) && uri.getPort() == -1;
     }
@@ -74,6 +110,7 @@ public final class MainActivity extends Activity {
         if (path.endsWith(".js")) return "application/javascript";
         if (path.endsWith(".css")) return "text/css";
         if (path.endsWith(".png")) return "image/png";
+        if (path.endsWith(".gif")) return "image/gif";
         if (path.endsWith(".webp")) return "image/webp";
         if (path.endsWith(".webmanifest")) return "application/manifest+json";
         return "text/html";
@@ -190,6 +227,21 @@ public final class MainActivity extends Activity {
 
         PhoneStore() {
             db.execSQL("CREATE TABLE IF NOT EXISTS values_by_key (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+        }
+
+        @JavascriptInterface
+        public float getStatusBarInset() {
+            return statusBarInset;
+        }
+
+        @JavascriptInterface
+        public void setDarkStatusIcons(boolean dark) {
+            runOnUiThread(() -> {
+                View decor = getWindow().getDecorView();
+                int flags = decor.getSystemUiVisibility();
+                decor.setSystemUiVisibility(dark ? flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                    : flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+            });
         }
 
         @JavascriptInterface
